@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 import "./globals.css";
 import { en } from "@/i18n/en";
-import { getLiveStoreData } from "@/lib/store-status";
+import { getLiveStoreDataSafe } from "@/lib/store-status";
 import { buildRestaurantJsonLd } from "@/lib/seo";
 import { getSiteUrl } from "@/lib/site-url";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -60,7 +60,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { status, settings, zones } = await getLiveStoreData();
+  const { status, settings, zones } = await getLiveStoreDataSafe();
   const primaryZone = zones[0];
   const jsonLd = buildRestaurantJsonLd(siteUrl);
 

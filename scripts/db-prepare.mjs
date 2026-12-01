@@ -55,14 +55,25 @@ const shouldGenerate = flags.has("--generate") || flags.size === 0;
 const shouldPush = flags.has("--push");
 const shouldSeed = flags.has("--seed");
 
-const resolvedDbUrl = (
-  process.env.DATABASE_URL ||
-  process.env.POSTGRES_PRISMA_URL ||
-  process.env.POSTGRES_URL ||
-  ""
-).trim();
+const POSTGRES_URL_RE = /^postgres(ql)?:\/\//i;
+const PREFIXED_DB_KEY_RE = /^(?:[A-Z0-9_]+_)?(?:POSTGRES_PRISMA_URL|DATABASE_URL|POSTGRES_URL)$/;
 
-const isPostgres = /^postgres(ql)?:\/\//i.test(resolvedDbUrl);
+function resolveDbUrl() {
+  for (const key of ["DATABASE_URL", "POSTGRES_PRISMA_URL", "POSTGRES_URL"]) {
+    const val = process.env[key]?.trim();
+    if (val) return val;
+  }
+  for (const [key, rawVal] of Object.entries(process.env)) {
+    if (!PREFIXED_DB_KEY_RE.test(key)) continue;
+    const val = rawVal?.trim();
+    if (val && POSTGRES_URL_RE.test(val)) return val;
+  }
+  return "";
+}
+
+const resolvedDbUrl = resolveDbUrl();
+
+const isPostgres = POSTGRES_URL_RE.test(resolvedDbUrl);
 const isVercel = process.env.VERCEL === "1";
 
 const usePostgresSchema = isPostgres || isVercel;

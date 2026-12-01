@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 95],
   },
+  outputFileTracingIncludes: {
+    "/**": ["./node_modules/.prisma/client/**/*", "./prisma/schema.postgres.prisma"],
+  },
   async headers() {
     return [
       {

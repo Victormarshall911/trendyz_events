@@ -100,3 +100,20 @@ export async function getFullMenuPayload(): Promise<MenuPayloadDto> {
   };
 }
 
+export async function getFullMenuPayloadSafe(): Promise<MenuPayloadDto & { dbReady: boolean }> {
+  try {
+    const payload = await getFullMenuPayload();
+    return { ...payload, dbReady: true };
+  } catch (err) {
+    console.error("Database unavailable in getFullMenuPayloadSafe:", err);
+    return {
+      categories: [],
+      deliveryEnabled: true,
+      orderingEnabled: false,
+      pauseMessage: "Online ordering is temporarily unavailable. Please call +34 631 611 759.",
+      defaultZone: null,
+      dbReady: false,
+    };
+  }
+}
+

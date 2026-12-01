@@ -1,8 +1,9 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { getFullMenuPayload } from "@/lib/menu-data";
+import { getFullMenuPayloadSafe } from "@/lib/menu-data";
 import { MenuCatalogClient } from "@/components/menu/MenuCatalogClient";
 import { MenuSkeleton } from "@/components/menu/MenuSkeleton";
+import { ServiceUnavailableBanner } from "@/components/layout/ServiceUnavailableBanner";
 import { en } from "@/i18n/en";
 
 export const metadata: Metadata = {
@@ -18,16 +19,19 @@ export default async function MenuPage({
 }: {
   searchParams: Promise<{ dish?: string; editLine?: string; emptyCart?: string }>;
 }) {
-  const [payload, params] = await Promise.all([getFullMenuPayload(), searchParams]);
+  const [payload, params] = await Promise.all([getFullMenuPayloadSafe(), searchParams]);
 
   return (
-    <Suspense fallback={<MenuSkeleton />}>
-      <MenuCatalogClient
-        initialData={payload}
-        initialDishSlug={params.dish}
-        initialEditLineId={params.editLine}
-        initialEmptyCartNotice={params.emptyCart === "1"}
-      />
-    </Suspense>
+    <>
+      {!payload.dbReady && <ServiceUnavailableBanner />}
+      <Suspense fallback={<MenuSkeleton />}>
+        <MenuCatalogClient
+          initialData={payload}
+          initialDishSlug={params.dish}
+          initialEditLineId={params.editLine}
+          initialEmptyCartNotice={params.emptyCart === "1"}
+        />
+      </Suspense>
+    </>
   );
 }
