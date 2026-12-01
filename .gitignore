@@ -3,30 +3,40 @@
 /.pnp
 .pnp.*
 
-# Next.js
+# Next.js & Build
 /.next/
 /out/
-
-# Production & DB
 /build
-/prisma/dev.db
-/prisma/dev.db-journal
+.vercel
+.eslintcache
+*.tsbuildinfo
+next-env.d.ts
+
+# Database & Uploads
+/prisma/*.db
+/prisma/*.db-journal
+/prisma/*.db-wal
+/prisma/*.db-shm
 /public/uploads/*
 !/public/uploads/.gitkeep
 
 # Env
-.env
-.env*.local
+.env*
+!.env.example
 
-# Debug & tests
+# Debug, Coverage & Tests
 npm-debug.log*
 yarn-debug.log*
-playwright-report/
-test-results/
+pnpm-debug.log*
+/coverage/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/test-results/
 
-# OS / Scratch
+# OS & Secrets
 .DS_Store
-*.tsbuildinfo
-next-env.d.ts
+Thumbs.db
+*.pem
 /screenshots/
 
