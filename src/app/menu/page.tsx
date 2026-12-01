@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { getFullMenuPayloadSafe } from "@/lib/menu-data";
 import { MenuCatalogClient } from "@/components/menu/MenuCatalogClient";
 import { MenuSkeleton } from "@/components/menu/MenuSkeleton";
-import { ServiceUnavailableBanner } from "@/components/layout/ServiceUnavailableBanner";
 import { en } from "@/i18n/en";
 
 export const metadata: Metadata = {
@@ -22,16 +21,13 @@ export default async function MenuPage({
   const [payload, params] = await Promise.all([getFullMenuPayloadSafe(), searchParams]);
 
   return (
-    <>
-      {!payload.dbReady && <ServiceUnavailableBanner />}
-      <Suspense fallback={<MenuSkeleton />}>
-        <MenuCatalogClient
-          initialData={payload}
-          initialDishSlug={params.dish}
-          initialEditLineId={params.editLine}
-          initialEmptyCartNotice={params.emptyCart === "1"}
-        />
-      </Suspense>
-    </>
+    <Suspense fallback={<MenuSkeleton />}>
+      <MenuCatalogClient
+        initialData={payload}
+        initialDishSlug={params.dish}
+        initialEditLineId={params.editLine}
+        initialEmptyCartNotice={params.emptyCart === "1"}
+      />
+    </Suspense>
   );
 }

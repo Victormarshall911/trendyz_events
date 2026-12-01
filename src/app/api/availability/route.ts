@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getLiveStoreData } from "@/lib/store-status";
+import { getLiveStoreDataSafe } from "@/lib/store-status";
 import { generateAvailableSlots } from "@/lib/hours";
 import { parseJsonStringArray } from "@/lib/allergens";
 import { getActivePaymentProviderKey } from "@/lib/payments";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const { status, settings, hours, zones } = await getLiveStoreData();
+    const { status, settings, hours, zones } = await getLiveStoreDataSafe();
     const hoursInput = {
       ranges: hours,
       prepTimeMinutes: settings.prepTimeMinutes,

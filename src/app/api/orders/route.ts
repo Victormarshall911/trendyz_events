@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { prisma, resolveDatabaseConnection } from "@/lib/db";
 import { getLiveStoreData } from "@/lib/store-status";
 import { getFullMenuPayload } from "@/lib/menu-data";
 import { generateAvailableSlots } from "@/lib/hours";
@@ -49,6 +49,17 @@ export async function POST(request: Request) {
     }
 
     const input = parsed.data;
+    if (!resolveDatabaseConnection().url) {
+      return NextResponse.json(
+        {
+          code: "DATABASE_UNCONFIGURED",
+          error:
+            "Online checkout is not connected to a live database on this preview yet. Call +34 631 611 759 to place your order.",
+        },
+        { status: 503 }
+      );
+    }
+
     const now = new Date();
     await expireStaleOrders(now);
 

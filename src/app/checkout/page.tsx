@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
-import { getLiveStoreData } from "@/lib/store-status";
-import { getFullMenuPayload } from "@/lib/menu-data";
+import { getLiveStoreDataSafe } from "@/lib/store-status";
+import { getFullMenuPayloadSafe } from "@/lib/menu-data";
 import { generateAvailableSlots } from "@/lib/hours";
 import { getActivePaymentProviderKey } from "@/lib/payments";
 import { isMockPaymentEnvironmentAllowed } from "@/lib/payments/mock";
@@ -20,8 +20,8 @@ export default async function CheckoutPage({
   searchParams: Promise<{ paymentError?: string }>;
 }) {
   const [{ status, settings, hours, zones }, menuPayload, params] = await Promise.all([
-    getLiveStoreData(),
-    getFullMenuPayload(),
+    getLiveStoreDataSafe(),
+    getFullMenuPayloadSafe(),
     searchParams,
   ]);
 

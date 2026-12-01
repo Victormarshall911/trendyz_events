@@ -1,4 +1,9 @@
-import { prisma } from "@/lib/db";
+import { prisma, resolveDatabaseConnection } from "@/lib/db";
+import {
+  DEFAULT_DELIVERY_ZONE,
+  DEFAULT_OPENING_HOURS,
+  DEFAULT_SETTINGS,
+} from "@/lib/default-catalog";
 import { evaluateStoreStatus, type StoreStatus } from "@/lib/hours";
 
 export interface LiveStoreData {
@@ -34,27 +39,31 @@ export interface LiveStoreData {
   }>;
 }
 
-const DEFAULT_SETTINGS: LiveStoreData["settings"] = {
-  restaurantName: "TRENDYZ EVENTS N KITCHEN",
-  phone: "+34 631 611 759",
-  email: "orders@placeholder.trendyzevents.example",
-  address: "Passatge Pico del Veleta 8, 07008 Palma de Mallorca, Illes Balears, Spain",
-  prepTimeMinutes: 25,
-  deliveryExtraMinutes: 20,
-  deliveryCutoffMinutes: 30,
-  pickupCutoffMinutes: 30,
-  deliveryEnabled: true,
-  orderingEnabled: true,
-  pauseMessage: null,
-};
-
-const DEFAULT_HOURS: LiveStoreData["hours"] = Array.from({ length: 7 }, (_, dayOfWeek) => ({
-  dayOfWeek,
-  rangeIndex: 0,
-  openTime: "11:00",
-  closeTime: "00:00",
-  isClosed: false,
-}));
+function buildDefaultStoreData(): LiveStoreData {
+  const settings = { ...DEFAULT_SETTINGS };
+  const hours = DEFAULT_OPENING_HOURS;
+  const zones = [
+    {
+      id: DEFAULT_DELIVERY_ZONE.id,
+      name: DEFAULT_DELIVERY_ZONE.name,
+      postcodes: JSON.stringify(DEFAULT_DELIVERY_ZONE.postcodes),
+      feeCents: DEFAULT_DELIVERY_ZONE.feeCents,
+      minOrderCents: DEFAULT_DELIVERY_ZONE.minOrderCents,
+      estimatedMinutes: DEFAULT_DELIVERY_ZONE.estimatedMinutes,
+      isActive: DEFAULT_DELIVERY_ZONE.isActive,
+    },
+  ];
+  const status = evaluateStoreStatus({
+    ranges: hours,
+    prepTimeMinutes: settings.prepTimeMinutes,
+    deliveryExtraMinutes: settings.deliveryExtraMinutes,
+    deliveryCutoffMinutes: settings.deliveryCutoffMinutes,
+    pickupCutoffMinutes: settings.pickupCutoffMinutes,
+    orderingEnabled: settings.orderingEnabled,
+    pauseMessage: settings.pauseMessage,
+  });
+  return { status, settings, hours, zones };
+}
 
 export async function getLiveStoreData(): Promise<LiveStoreData> {
   const [settingsRow, hours, zones] = await Promise.all([
@@ -78,33 +87,15 @@ export async function getLiveStoreData(): Promise<LiveStoreData> {
   return { status, settings, hours, zones };
 }
 
-/** Graceful fallback for layout/storefront rendering if the database is unreachable or uninitialized. */
-export async function getLiveStoreDataSafe(): Promise<LiveStoreData & { dbReady: boolean }> {
+/** Falls back cleanly to canonical defaults when no DB is configured (e.g. UI preview deployments). */
+export async function getLiveStoreDataSafe(): Promise<LiveStoreData> {
+  if (!resolveDatabaseConnection().url) {
+    return buildDefaultStoreData();
+  }
   try {
-    const data = await getLiveStoreData();
-    return { ...data, dbReady: true };
+    return await getLiveStoreData();
   } catch (err) {
-    console.error("Database unavailable in getLiveStoreDataSafe:", err);
-    const offlineSettings = {
-      ...DEFAULT_SETTINGS,
-      orderingEnabled: false,
-      pauseMessage: "Online ordering is temporarily unavailable. Please call +34 631 611 759.",
-    };
-    const status = evaluateStoreStatus({
-      ranges: DEFAULT_HOURS,
-      prepTimeMinutes: offlineSettings.prepTimeMinutes,
-      deliveryExtraMinutes: offlineSettings.deliveryExtraMinutes,
-      deliveryCutoffMinutes: offlineSettings.deliveryCutoffMinutes,
-      pickupCutoffMinutes: offlineSettings.pickupCutoffMinutes,
-      orderingEnabled: false,
-      pauseMessage: offlineSettings.pauseMessage,
-    });
-    return {
-      status,
-      settings: offlineSettings,
-      hours: DEFAULT_HOURS,
-      zones: [],
-      dbReady: false,
-    };
+    console.warn("Falling back to default store data (DB query failed):", err);
+    return buildDefaultStoreData();
   }
 }

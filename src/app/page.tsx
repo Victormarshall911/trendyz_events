@@ -8,17 +8,14 @@ import { PopularCarousel } from "@/components/home/PopularCarousel";
 import { HowItWorksStrip } from "@/components/home/HowItWorksStrip";
 import { DeliveryPickupStrip } from "@/components/home/DeliveryPickupStrip";
 import { StorySection } from "@/components/home/StorySection";
-import { ServiceUnavailableBanner } from "@/components/layout/ServiceUnavailableBanner";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [storeData, menuPayload] = await Promise.all([
+  const [{ status, settings, zones }, menuPayload] = await Promise.all([
     getLiveStoreDataSafe(),
     getFullMenuPayloadSafe(),
   ]);
-  const { status, settings, zones } = storeData;
-  const dbReady = storeData.dbReady && menuPayload.dbReady;
 
   const popularDishes = menuPayload.categories
     .flatMap((c) => c.items)
@@ -30,10 +27,9 @@ export default async function HomePage() {
   return (
     <div>
       <HeroSection status={status} deliveryEnabled={settings.deliveryEnabled} />
-      {!dbReady && <ServiceUnavailableBanner />}
       <AdireDivider className="mx-auto mt-6 max-w-[1240px] md:mt-10" />
       <ReorderBanner />
-      {popularDishes.length > 0 && <PopularCarousel dishes={popularDishes} />}
+      <PopularCarousel dishes={popularDishes} />
       <HowItWorksStrip />
       <DeliveryPickupStrip
         deliveryEnabled={settings.deliveryEnabled}

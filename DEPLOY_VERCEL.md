@@ -1,7 +1,8 @@
 # Deploying TRENDYZ EVENTS N KITCHEN to Vercel
 
-## 1. Database Setup (Required)
-Vercel Functions run on a read-only, ephemeral filesystem, so local SQLite (`file:./dev.db`) cannot persist in Vercel deployments.
+## 1. Preview Without DB vs Production Database Setup
+- **UI Preview / Showcase (no DB required):** If no PostgreSQL database is attached yet on Vercel, `/`, `/menu`, `/about`, `/legal/*`, dish customization, and cart drawer still render the full seeded catalog automatically so clients can review the complete experience.
+- **Full Ordering & Admin Persistence (PostgreSQL Required):** Vercel Functions run on a read-only, ephemeral filesystem, so local SQLite (`file:./dev.db`) cannot persist in Vercel deployments. To enable live order persistence:
 
 1. In your Vercel Project, attach a hosted PostgreSQL database (for example **Neon**, **Prisma Postgres**, **Supabase**, or Vercel Postgres Storage) so `DATABASE_URL` (or `POSTGRES_PRISMA_URL`) is set to a `postgres://` / `postgresql://` connection string.
 2. During Vercel builds (`vercel.json` -> `npm run vercel-build`), [`scripts/db-prepare.mjs`](scripts/db-prepare.mjs) automatically:
