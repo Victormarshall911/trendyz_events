@@ -4,6 +4,7 @@ import "./globals.css";
 import { en } from "@/i18n/en";
 import { getLiveStoreData } from "@/lib/store-status";
 import { buildRestaurantJsonLd } from "@/lib/seo";
+import { getSiteUrl } from "@/lib/site-url";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -24,7 +25,7 @@ const dmSans = DM_Sans({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   title: {

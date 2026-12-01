@@ -1,0 +1,191 @@
+// Portable Prisma schema: uses String enums & JSON strings so switching
+// provider from "sqlite" (local dev) to "postgresql" (production) requires
+// only changing the datasource provider and DATABASE_URL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  name        String
+  description String?
+  sortOrder   Int        @default(0)
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  items       MenuItem[]
+}
+
+model MenuItem {
+  id                  String                @id @default(cuid())
+  categoryId          String
+  category            Category              @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  slug                String                @unique
+  name                String
+  description         String
+  priceCents          Int
+  imageUrl            String?
+  isAvailable         Boolean               @default(true)
+  isFeatured          Boolean               @default(false)
+  isPopular           Boolean               @default(false)
+  isSwallowMeal       Boolean               @default(false)
+  // JSON-encoded string[] of EU 14 allergen keys
+  allergens           String                @default("[]")
+  allergensUnverified Boolean               @default(true)
+  // JSON-encoded string[] of dietary tags e.g. ["vegetarian","fish-free","spicy"]
+  dietaryTags         String                @default("[]")
+  // NONE | MILD | MEDIUM | HOT
+  spiceLevel          String                @default("NONE")
+  sortOrder           Int                   @default(0)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  optionGroups        MenuItemOptionGroup[]
+  orderItems          OrderItem[]
+
+  @@index([categoryId, sortOrder])
+}
+
+model OptionGroup {
+  id             String                @id @default(cuid())
+  slug           String                @unique
+  name           String
+  description    String?
+  // SINGLE | MULTIPLE
+  type           String                @default("SINGLE")
+  isRequired     Boolean               @default(false)
+  minSelect      Int                   @default(0)
+  maxSelect      Int                   @default(1)
+  isSwallowGroup Boolean               @default(false)
+  sortOrder      Int                   @default(0)
+  options        Option[]
+  menuItems      MenuItemOptionGroup[]
+}
+
+model Option {
+  id              String      @id @default(cuid())
+  optionGroupId   String
+  optionGroup     OptionGroup @relation(fields: [optionGroupId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  priceDeltaCents Int         @default(0)
+  isDefault       Boolean     @default(false)
+  isAvailable     Boolean     @default(true)
+  sortOrder       Int         @default(0)
+
+  @@index([optionGroupId, sortOrder])
+}
+
+model MenuItemOptionGroup {
+  id            String      @id @default(cuid())
+  menuItemId    String
+  optionGroupId String
+  sortOrder     Int         @default(0)
+  menuItem      MenuItem    @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  optionGroup   OptionGroup @relation(fields: [optionGroupId], references: [id], onDelete: Cascade)
+
+  @@unique([menuItemId, optionGroupId])
+}
+
+model DeliveryZone {
+  id               String   @id @default(cuid())
+  name             String
+  // JSON-encoded string[] of 5-digit Spanish postcodes
+  postcodes        String   @default("[]")
+  feeCents         Int
+  minOrderCents    Int
+  estimatedMinutes Int      @default(40)
+  isActive         Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  orders           Order[]
+}
+
+model OpeningHours {
+  id         String  @id @default(cuid())
+  // 0 = Sunday, 1 = Monday ... 6 = Saturday (JS Date.getDay convention)
+  dayOfWeek  Int
+  rangeIndex Int     @default(0)
+  // "HH:mm" in Europe/Madrid. If closeTime <= openTime, closes next calendar day.
+  openTime   String
+  closeTime  String
+  isClosed   Boolean @default(false)
+
+  @@unique([dayOfWeek, rangeIndex])
+}
+
+model Order {
+  id                      String        @id @default(cuid())
+  orderNumber             String        @unique
+  // PENDING_PAYMENT | RECEIVED | COOKING | READY | OUT_FOR_DELIVERY | COMPLETED | CANCELLED | EXPIRED
+  status                  String        @default("PENDING_PAYMENT")
+  // DELIVERY | PICKUP
+  type                    String
+  customerName            String
+  customerPhone           String
+  customerEmail           String
+  deliveryAddress         String?
+  deliveryPostcode        String?
+  deliveryNotes           String?
+  deliveryZoneId          String?
+  deliveryZone            DeliveryZone? @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  scheduledFor            DateTime?
+  subtotalCents           Int
+  deliveryFeeCents        Int           @default(0)
+  vatIncludedCents        Int
+  totalCents              Int
+  // PENDING | PAID | FAILED | CANCELLED | REFUNDED | EXPIRED
+  paymentStatus           String        @default("PENDING")
+  // MOCK | REDSYS | STRIPE
+  paymentProvider         String
+  paymentMethodHint       String?
+  paymentRef              String?
+  paymentEventId          String?       @unique
+  expiresAt               DateTime
+  paidAt                  DateTime?
+  cancelledAt             DateTime?
+  refundedAt              DateTime?
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+  items                   OrderItem[]
+
+  @@index([status, paymentStatus, createdAt])
+  @@index([customerPhone])
+}
+
+model OrderItem {
+  id                      String    @id @default(cuid())
+  orderId                 String
+  order                   Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId              String?
+  menuItem                MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  nameSnapshot            String
+  unitPriceCentsSnapshot  Int
+  quantity                Int
+  // JSON snapshot of [{ groupName, optionName, priceDeltaCents }]
+  selectedOptionsSnapshot String    @default("[]")
+  customerNote            String?
+  lineTotalCents          Int
+}
+
+model Settings {
+  id                    String   @id @default("default")
+  restaurantName        String
+  phone                 String
+  email                 String
+  address               String
+  prepTimeMinutes       Int      @default(25)
+  deliveryExtraMinutes  Int      @default(20)
+  deliveryCutoffMinutes Int      @default(30)
+  pickupCutoffMinutes   Int      @default(30)
+  deliveryEnabled       Boolean  @default(true)
+  orderingEnabled       Boolean  @default(true)
+  pauseMessage          String?
+  updatedAt             DateTime @updatedAt
+}
+

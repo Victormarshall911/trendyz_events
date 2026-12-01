@@ -14,6 +14,7 @@ import {
   priceAndValidateItemsServerSide,
 } from "@/lib/orders";
 import { getPaymentProvider } from "@/lib/payments";
+import { isMockPaymentEnvironmentAllowed } from "@/lib/payments/mock";
 
 export async function POST(request: Request) {
   try {
@@ -171,6 +172,17 @@ export async function POST(request: Request) {
     });
 
     const provider = getPaymentProvider();
+    if (provider.key === "MOCK" && !isMockPaymentEnvironmentAllowed()) {
+      return NextResponse.json(
+        {
+          code: "PAYMENT_PROVIDER_UNCONFIGURED",
+          error:
+            "Online payments are not activated on this production site yet. Please call +34 631 611 759 to place your order.",
+        },
+        { status: 503 }
+      );
+    }
+
     const expiresAt = computeOrderExpiryDate(now);
 
     // Create order with retry on sequential orderNumber uniqueness race
