@@ -1,0 +1,32 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js
+/.next/
+/out/
+
+# Production & DB
+/build
+/prisma/dev.db
+/prisma/dev.db-journal
+/public/uploads/*
+!/public/uploads/.gitkeep
+
+# Env
+.env
+.env*.local
+
+# Debug & tests
+npm-debug.log*
+yarn-debug.log*
+playwright-report/
+test-results/
+
+# OS / Scratch
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+/screenshots/
+

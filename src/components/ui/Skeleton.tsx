@@ -1,0 +1,11 @@
+import React from "react";
+
+export function Skeleton({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`animate-pulse rounded-2xl bg-subtle ${className}`}
+    />
+  );
+}
+
